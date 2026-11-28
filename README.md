@@ -1,4 +1,37 @@
-# VIctory on NVIDIA
+# PortWatch_GTA6
+
+Fork comunitário do [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA), uma camada de compatibilidade para executar no Windows um título de Xbox Series a partir dos arquivos que você fornece. Este repositório acompanha os testes na **Radeon RX 7600**. O projeto é independente e não inclui arquivos do jogo.
+
+## O que fizemos neste fork
+
+- Adicionamos `VICTORY_AMBIENT_FLOOR` ao renderizador. Com a estimativa de iluminação difusa ativa, esse ajuste opcional eleva o nível mínimo de luz nas superfícies mais escuras. As áreas que já estão acima desse mínimo mantêm a iluminação calculada. O padrão é `0`. A alteração foi compilada, mas seu efeito visual isolado ainda precisa de uma comparação na mesma cena. [Código da iluminação](crates/victory-gpu/src/ambient.rs)
+- Adicionamos regras ao `.gitignore` para evitar que logs, rastreamentos, dumps e arquivos locais de credenciais sejam incluídos por acidente. [Regras do repositório](.gitignore)
+- Rodamos testes de carregamento e capturamos quadros com as operações gráficas correspondentes para investigar fragmentos de cenário ausentes. Os quadros analisados registraram passes de ray tracing ignorados pelo perfil usado. A operação responsável pelas paredes ausentes ainda não foi identificada.
+
+## Resultados na RX 7600
+
+Os testes foram feitos no Windows 11, com 32 GB de RAM, perfil **Series S**, DLSS desligado e geração de quadros desligada.
+
+| Trecho | Resultado observado |
+| --- | --- |
+| Cinemática | 20,6 FPS em uma captura |
+| Cenas mais pesadas | 3–9 FPS nos trechos registrados |
+| Renderização do mundo | Personagens e cenário aparecem, com alguns fragmentos ausentes e texturas que chegam tarde |
+
+As medições são de cenas diferentes e não constituem uma comparação de desempenho antes e depois da mudança de iluminação. A configuração de luz fixa usada em parte dos testes já existia no upstream. [Relato público no PortWatch VI](https://github.com/4lwayz/portwatch-vi/issues/301)
+
+## Como repetir o teste
+
+Na raiz do clone, com Rust e as ferramentas C++ do Visual Studio instalados, ajuste o caminho do seu dump de Xbox Series 1.0.2.1 e rode:
+
+```powershell
+$env:VICTORY_GAME_DIR = 'D:\Games\MeuDump'
+.\scripts\play-foxhound.ps1 -Exe "$env:VICTORY_GAME_DIR\game_scarlett_master.exe" -Build release -SeriesS -Dlss off -NoFrameGenReady -More @{VICTORY_AMBIENT='constant:0.1'; VICTORY_DSTORAGE_PRIORITY='0'}
+```
+
+Para testar o mínimo de luz **em uma compilação que inclua a mudança deste fork**, troque a configuração de luz por `VICTORY_AMBIENT='0.8'; VICTORY_AMBIENT_FLOOR='0.1'` dentro de `-More`. Compare o mesmo local e a mesma posição da câmera. Ao relatar um problema, inclua a GPU, o commit, o perfil usado e o trecho do log, com caminhos pessoais removidos.
+
+## Documentação original do VIctory-NVIDIA
 
 > **Reporting a problem?** Please attach **both** logs from the run that went
 > wrong. Without them we can only guess. Paste `%LOCALAPPDATA%` into the address
@@ -384,5 +417,3 @@ A tree of other people's work with a little on top; the history is kept.
 
 GPL-3.0-or-later, as VIctory and foxhound. See [LICENSE](LICENSE); the one file
 that is not covered is named in [docs/asset-policy.md](docs/asset-policy.md).
-#   P o r t W a t c h _ G T A 6  
- 
